@@ -111,9 +111,12 @@ function drawDateWatermark(context: CanvasRenderingContext2D, width: number, hei
   context.restore()
 }
 
-export function buildCollageCanvas(photos: [Photo, Photo], layout: CollageLayout, includeWatermark: boolean) {
-  const [first, second] = photos
-  const ratios = [photoRatio(first), photoRatio(second)]
+export function buildCollageCanvas(photos: Photo[], layout: CollageLayout, includeWatermark: boolean) {
+  if (photos.length < 2) {
+    throw new Error('至少需要 2 张照片')
+  }
+
+  const ratios = photos.map(photoRatio)
   const canvas = document.createElement('canvas')
   const isVertical = layout === 'vertical'
   let width = 1600
@@ -121,8 +124,9 @@ export function buildCollageCanvas(photos: [Photo, Photo], layout: CollageLayout
   let placements: { x: number; y: number; width: number; height: number }[] = []
 
   if (isVertical) {
-    const totalHeightPerWidth = 1 / ratios[0] + 1 / ratios[1]
-    const sourceWidth = Math.max(first.width, second.width)
+    // 每张图宽度一致，高度按各自比例累加
+    const totalHeightPerWidth = ratios.reduce((sum, ratio) => sum + 1 / ratio, 0)
+    const sourceWidth = Math.max(...photos.map((photo) => photo.width))
     const baseWidth = Math.min(TARGET_BASE_SIZE, Math.max(MIN_BASE_SIZE, sourceWidth))
     const maxWidth = (MAX_EXPORT_SIDE - 4) / totalHeightPerWidth
     width = Math.max(32, Math.floor(Math.min(baseWidth, maxWidth)))
@@ -136,8 +140,9 @@ export function buildCollageCanvas(photos: [Photo, Photo], layout: CollageLayout
     })
     height = y
   } else {
-    const totalWidthPerHeight = ratios[0] + ratios[1]
-    const sourceHeight = Math.max(first.height, second.height)
+    // 每张图高度一致，宽度按各自比例累加
+    const totalWidthPerHeight = ratios.reduce((sum, ratio) => sum + ratio, 0)
+    const sourceHeight = Math.max(...photos.map((photo) => photo.height))
     const baseHeight = Math.min(TARGET_BASE_SIZE, Math.max(MIN_BASE_SIZE, sourceHeight))
     const maxHeight = (MAX_EXPORT_SIDE - 4) / totalWidthPerHeight
     height = Math.max(32, Math.floor(Math.min(baseHeight, maxHeight)))
@@ -163,7 +168,7 @@ export function buildCollageCanvas(photos: [Photo, Photo], layout: CollageLayout
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = 'high'
 
-  ;[first, second].forEach((photo, index) => {
+  photos.forEach((photo, index) => {
     const cell = placements[index]
     context.drawImage(photo.img, cell.x, cell.y, cell.width, cell.height)
   })

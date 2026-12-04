@@ -14,6 +14,13 @@ import './collage.css'
 
 type Source = 'gallery' | 'camera'
 
+const MIN_PHOTOS = 2
+const MAX_PHOTOS = 9
+
+const makeEmptyPhotos = (count: number): (Photo | null)[] => Array.from({ length: count }, () => null)
+const makeFlags = (count: number, value: boolean): boolean[] => Array.from({ length: count }, () => value)
+const makeTokens = (count: number): number[] => Array.from({ length: count }, () => 0)
+
 interface Result {
   url: string
   blob: Blob
@@ -106,8 +113,9 @@ const CameraIcon = () => (
 
 export default function CollageTool() {
   const [layout, setLayout] = useState<CollageLayout>('vertical')
-  const [photos, setPhotos] = useState<[Photo | null, Photo | null]>([null, null])
-  const [loading, setLoading] = useState<[boolean, boolean]>([false, false])
+  const [photoCount, setPhotoCount] = useState(MIN_PHOTOS)
+  const [photos, setPhotos] = useState<(Photo | null)[]>(() => makeEmptyPhotos(MIN_PHOTOS))
+  const [loading, setLoading] = useState<boolean[]>(() => makeFlags(MIN_PHOTOS, false))
   const [includeWatermark, setIncludeWatermark] = useState(true)
   const [exporting, setExporting] = useState(false)
   const [toast, setToast] = useState('')
@@ -118,13 +126,13 @@ export default function CollageTool() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const tileRefs = useRef<(HTMLDivElement | null)[]>([])
   const pendingSlot = useRef(0)
-  const loadTokens = useRef<[number, number]>([0, 0])
+  const loadTokens = useRef<number[]>(makeTokens(MIN_PHOTOS))
   const toastTimer = useRef<number | undefined>(undefined)
   const photosRef = useRef(photos)
   photosRef.current = photos
 
-  const ready = Boolean(photos[0] && photos[1])
-  const count = (photos[0] ? 1 : 0) + (photos[1] ? 1 : 0)
+  const ready = photos.length === photoCount && photos.every((photo) => Boolean(photo))
+  const count = photos.reduce((total, photo) => total + (photo ? 1 : 0), 0)
   const watermarkLabel = useMemo(() => formatWatermarkDate(new Date()), [])
 
   const showToast = useCallback((message: string) => {
@@ -152,7 +160,7 @@ export default function CollageTool() {
     })
     tileRefs.current.forEach((tile) => tile && observer.observe(tile))
     return () => observer.disconnect()
-  }, [])
+  }, [photoCount])
 
   // 结果弹窗与滚动锁
   useEffect(() => {
@@ -189,13 +197,9 @@ export default function CollageTool() {
     }
   }
 
-  const ingestFile = async (file: File, slot: 0 | 1) => {
+  const ingestFile = async (file: File, slot: number) => {
     const token = ++loadTokens.current[slot]
-    setLoading((prev) => {
-      const next: [boolean, boolean] = [...prev]
-      next[slot] = true
-      return next
-    })
+    setLoading((prev) => prev.map((value, index) => (index === slot ? true : value)))
 
     try {
       const photo = await loadPhoto(file)
@@ -204,15 +208,16 @@ export default function CollageTool() {
         return
       }
 
-      setPhotos((prev) => {
-        const next: [Photo | null, Photo | null] = [...prev]
-        const previous = next[slot]
-        next[slot] = photo
-        if (previous) URL.revokeObjectURL(previous.url)
-        return next
-      })
-      const other = slot === 0 ? photosRef.current[1] : photosRef.current[0]
-      if (other) showToast('两张照片已就绪，可以导出啦')
+      const previous = photosRef.current[slot]
+      if (previous) URL.revokeObjectURL(previous.url)
+      const nextPhotos = photosRef.current.map((item, index) => (index === slot ? photo : item))
+      setPhotos(nextPhotos)
+
+      if (nextPhotos.every(Boolean)) {
+        showToast(`${photoCount} 张照片已就绪，可以导出啦`)
+      } else {
+        showToast(`已添加第 ${slot + 1} 张照片`)
+      }
     } catch (error) {
       console.error(error)
       if (loadTokens.current[slot] === token) {
@@ -220,11 +225,7 @@ export default function CollageTool() {
       }
     } finally {
       if (loadTokens.current[slot] === token) {
-        setLoading((prev) => {
-          const next: [boolean, boolean] = [...prev]
-          next[slot] = false
-          return next
-        })
+        setLoading((prev) => prev.map((value, index) => (index === slot ? false : value)))
       }
     }
   }
@@ -244,40 +245,75 @@ export default function CollageTool() {
       return
     }
 
-    void ingestFile(file, pendingSlot.current as 0 | 1)
+    void ingestFile(file, pendingSlot.current)
   }
 
-  const removePhoto = (slot: 0 | 1) => {
+  const removePhoto = (slot: number) => {
     loadTokens.current[slot] += 1
-    setLoading((prev) => {
-      const next: [boolean, boolean] = [...prev]
-      next[slot] = false
-      return next
-    })
-    setPhotos((prev) => {
-      const next: [Photo | null, Photo | null] = [...prev]
-      const previous = next[slot]
-      if (previous) URL.revokeObjectURL(previous.url)
-      next[slot] = null
-      return next
-    })
+    setLoading((prev) => prev.map((value, index) => (index === slot ? false : value)))
+    const previous = photosRef.current[slot]
+    if (previous) URL.revokeObjectURL(previous.url)
+    setPhotos((prev) => prev.map((photo, index) => (index === slot ? null : photo)))
     showToast('已移除照片')
   }
 
-  const swapPhotos = () => {
+  const changePhotoCount = useCallback(
+    (next: number) => {
+      const target = Math.max(MIN_PHOTOS, Math.min(MAX_PHOTOS, next))
+      if (target === photoCount) return
+
+      // 减少数量时释放被裁掉的照片
+      if (target < photoCount) {
+        for (let index = target; index < photoCount; index += 1) {
+          loadTokens.current[index] += 1
+          const photo = photosRef.current[index]
+          if (photo) URL.revokeObjectURL(photo.url)
+        }
+      }
+
+      const currentPhotos = photosRef.current
+      const nextPhotos = Array.from({ length: target }, (_, index) => currentPhotos[index] ?? null)
+      const nextLoading = Array.from({ length: target }, (_, index) => loading[index] ?? false)
+      const nextTokens = Array.from({ length: target }, (_, index) => loadTokens.current[index] ?? 0)
+
+      photosRef.current = nextPhotos
+      loadTokens.current = nextTokens
+      setPhotos(nextPhotos)
+      setLoading(nextLoading)
+      setPhotoCount(target)
+
+      if (target < photoCount) {
+        const removed = photoCount - target
+        showToast(`已移除后面 ${removed} 张，照片数量改为 ${target} 张`)
+      } else {
+        showToast(`照片数量改为 ${target} 张，继续添加照片吧`)
+      }
+    },
+    [loading, photoCount, showToast],
+  )
+
+  const reversePhotos = () => {
     if (!ready) return
-    setPhotos((prev) => [prev[1], prev[0]])
-    showToast(layout === 'vertical' ? '已交换上下顺序' : '已交换左右顺序')
+    setPhotos((prev) => [...prev].reverse())
+    showToast(
+      photoCount === 2
+        ? layout === 'vertical'
+          ? '已交换上下顺序'
+          : '已交换左右顺序'
+        : '已反转照片顺序',
+    )
   }
 
   const exportCollage = async () => {
-    if (exporting || !photos[0] || !photos[1]) return
+    if (exporting || !ready) return
+    const orderedPhotos = photos.filter((photo): photo is Photo => Boolean(photo))
+    if (orderedPhotos.length !== photoCount) return
     setExporting(true)
 
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 20)))
 
     try {
-      const canvas = buildCollageCanvas([photos[0], photos[1]], layout, includeWatermark)
+      const canvas = buildCollageCanvas(orderedPhotos, layout, includeWatermark)
       const blob = await canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY)
       const filename = makeFilename()
       let file: File | null = null
@@ -345,24 +381,22 @@ export default function CollageTool() {
   }
 
   const isVertical = layout === 'vertical'
-  const ratios: [number, number] = [
-    photos[0] ? photoRatio(photos[0]) : isVertical ? PLACEHOLDER_RATIO.vertical : PLACEHOLDER_RATIO.horizontal,
-    photos[1] ? photoRatio(photos[1]) : isVertical ? PLACEHOLDER_RATIO.vertical : PLACEHOLDER_RATIO.horizontal,
-  ]
+  const placeholderRatio = isVertical ? PLACEHOLDER_RATIO.vertical : PLACEHOLDER_RATIO.horizontal
+  const ratios: number[] = photos.map((photo) => (photo ? photoRatio(photo) : placeholderRatio))
   const shareable = canShareImage(result?.file ?? null)
   const iosShare = isIOS() && shareable
 
   let progressTitle = '添加照片开始拼接'
-  let progressSub = '从相册选择或直接拍照'
-  if (count === 1) {
-    progressTitle = '再添加 1 张照片'
-    progressSub = '两张都选好后即可导出'
-  } else if (count === 2) {
-    progressTitle = '两张照片已就绪'
+  let progressSub = `共 ${photoCount} 张，从相册选择或直接拍照`
+  if (count > 0 && count < photoCount) {
+    progressTitle = `再添加 ${photoCount - count} 张照片`
+    progressSub = `${photoCount} 张都选好后即可导出`
+  } else if (count === photoCount && count > 0) {
+    progressTitle = `${photoCount} 张照片已就绪`
     progressSub = '导出高清拼图，保存到相册'
   }
 
-  const renderTile = (slot: 0 | 1) => {
+  const renderTile = (slot: number) => {
     const photo = photos[slot]
     const ratio = ratios[slot]
     const tileStyle = isVertical
@@ -508,6 +542,41 @@ export default function CollageTool() {
                 左右拼接
               </button>
             </div>
+
+            <div className="panel-divider" aria-hidden="true" />
+
+            <div className="label-row">
+              <span id="countLabel">照片数量</span>
+              <span className="label-note">2–9 张，默认 2 张</span>
+            </div>
+            <div className="count-control" role="group" aria-labelledby="countLabel">
+              <button
+                type="button"
+                className="count-step"
+                onClick={() => changePhotoCount(photoCount - 1)}
+                disabled={photoCount <= MIN_PHOTOS}
+                aria-label="减少一张照片"
+              >
+                <Icon size={16}>
+                  <path d="M5 12h14" />
+                </Icon>
+              </button>
+              <div className="count-value" aria-live="polite">
+                <strong>{photoCount}</strong>
+                <span>张</span>
+              </div>
+              <button
+                type="button"
+                className="count-step"
+                onClick={() => changePhotoCount(photoCount + 1)}
+                disabled={photoCount >= MAX_PHOTOS}
+                aria-label="增加一张照片"
+              >
+                <Icon size={16}>
+                  <path d="M12 5v14M5 12h14" />
+                </Icon>
+              </button>
+            </div>
           </section>
 
           <section className="preview-section" aria-labelledby="previewLabel">
@@ -515,25 +584,30 @@ export default function CollageTool() {
               <div className="section-title">
                 <span id="previewLabel">照片预览</span>
                 <span className={`count-pill${ready ? ' is-ready' : ''}`} aria-live="polite">
-                  {count} / 2
+                  {count} / {photoCount}
                 </span>
               </div>
-              <button type="button" className="swap-btn" hidden={!ready} onClick={swapPhotos}>
+              <button
+                type="button"
+                className="swap-btn"
+                hidden={!ready}
+                onClick={reversePhotos}
+                title={photoCount === 2 ? '交换顺序' : '反转所有照片的顺序'}
+              >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M7 4v15M7 19l-3.2-3.2M7 19l3.2-3.2" />
                   <path d="M17 20V5M17 5l-3.2 3.2M17 5l3.2 3.2" />
                 </svg>
-                交换顺序
+                {photoCount === 2 ? '交换顺序' : '反转顺序'}
               </button>
             </div>
 
             <div
               className={`stage ${isVertical ? 'vertical' : 'horizontal'}`}
               aria-label={isVertical ? '上下拼接预览' : '左右拼接预览'}
-              style={isVertical ? undefined : { aspectRatio: String(ratios[0] + ratios[1]) }}
+              style={isVertical ? undefined : { aspectRatio: String(ratios.reduce((sum, ratio) => sum + ratio, 0)) }}
             >
-              {renderTile(0)}
-              {renderTile(1)}
+              {photos.map((_, slot) => renderTile(slot))}
             </div>
 
             <p className="stage-tip">

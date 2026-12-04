@@ -19,10 +19,10 @@ export interface ToolDefinition {
 export const tools: ToolDefinition[] = [
   {
     id: 'collage',
-    name: '双图拼图',
-    description: '上下或左右，把两张照片拼成一张高清长图，可加日期水印。',
+    name: '多图拼图',
+    description: '上下或左右拼接 2–9 张照片，可加日期水印，导出高清长图。',
     category: '图片',
-    keywords: ['拼图', '图片', '照片', '拼接', '长图', '水印', '相册'],
+    keywords: ['拼图', '图片', '照片', '拼接', '长图', '多图', '水印', '相册'],
     icon: Images,
     accent: '#e2573b',
     accentSoft: '#fae4dd',

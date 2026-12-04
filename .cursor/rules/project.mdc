@@ -62,7 +62,7 @@ src/
   lib/usePinnedTools.ts     # 收藏，localStorage key = toolbox:pinned:v1
   tools/
     registry.ts             # ★ 工具注册表：新增工具的唯一入口
-    collage/                # 首个工具「双图拼图」
+    collage/                # 工具「多图拼图」（2–9 张，默认 2 张）
       CollageTool.tsx       # UI + 状态
       core.ts               # 纯函数：画布拼接、日期水印、编码、文件名
       collage.css           # 工具私有样式，全部作用域在 .collage-tool 内
