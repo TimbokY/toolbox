@@ -30,6 +30,57 @@ pnpm preview    # 预览构建产物
 
 > 如果仓库的 Gitee Pages 入口当前不可用，`dist/` 同样可以直接托管到 GitHub Pages、Vercel、Cloudflare Pages 或自己的服务器。
 
+## 部署到 Cloudflare Pages
+
+仓库地址：<https://github.com/TimbokY/toolbox>
+
+### 方式 A：Git 集成（推荐）
+
+Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，选择 `TimbokY/toolbox` 和 `main` 分支，构建配置如下：
+
+| 配置项 | 值 |
+| --- | --- |
+| Framework preset | `Vite`（或 `None`） |
+| Build command | `pnpm build` |
+| Build output directory | `dist` |
+| 环境变量 | `NODE_VERSION=22` |
+
+关于 `NODE_VERSION`：
+
+- Vite 8 要求 Node **20.19+ / 22.12+**，而 Cloudflare 构建镜像的默认 Node 版本可能偏低，不设置会在构建阶段直接报错。
+- 在 Pages 项目的 **Settings → Environment variables** 里添加 `NODE_VERSION=22`（Production 和 Preview 都加）。
+- 仓库根目录同时提供了 `.nvmrc`（内容为 `22`），Cloudflare 会读取它作为兜底；两者同时存在更稳。
+- 仓库里有 `pnpm-lock.yaml`，构建镜像会自动识别并使用 pnpm，不需要额外配置。
+
+配置完成后，每次 push 到 `main` 都会自动构建部署。
+
+### 方式 B：命令行直传
+
+不依赖 GitHub，本地构建后直接上传 `dist/`：
+
+```bash
+npx wrangler login   # 首次需要在浏览器里授权
+pnpm deploy:cf
+```
+
+`deploy:cf` 的实际命令是：
+
+```bash
+pnpm build && wrangler pages deploy dist --project-name=toolbox --branch=main
+```
+
+首次执行会自动创建 `toolbox` 项目，之后重复执行即可更新线上版本。
+
+### 路径与路由
+
+- Cloudflare Pages 部署在根路径（`https://toolbox.pages.dev/`），现有的 `base: './'` 和 HashRouter 都无需修改。
+- 如果以后想换成 `BrowserRouter` 的干净 URL，需要额外在 `public/_redirects` 写入 `/*  /index.html  200`，否则直接访问子路由会 404。
+
+### 注意事项
+
+- `*.pages.dev` 在中国大陆的访问经常不稳定，甚至被 DNS 污染，具体取决于地区和运营商。需要国内稳定访问时，保留 Gitee Pages 或自建服务器更可靠。
+- 静态资源请求和带宽在免费版不额外计费，只有构建次数有额度限制（每月 500 次）。
+
 ## 目录结构
 
 ```
