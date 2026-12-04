@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Eraser, Images, type LucideIcon } from 'lucide-react'
+import { Images, type LucideIcon } from 'lucide-react'
 
 export interface ToolDefinition {
   id: string
@@ -28,18 +28,6 @@ export const tools: ToolDefinition[] = [
     accentSoft: '#fae4dd',
     local: true,
     load: () => import('./collage/CollageTool'),
-  },
-  {
-    id: 'watermark',
-    name: '去水印',
-    description: '涂抹图片上的水印，用本地 AI 模型修复画面，不上传任何数据。',
-    category: '图片',
-    keywords: ['去水印', '水印', '消除', '擦除', '修复', 'inpaint', '修图'],
-    icon: Eraser,
-    accent: '#2f7d6f',
-    accentSoft: '#ddefe9',
-    local: true,
-    load: () => import('./watermark/WatermarkTool'),
   },
 ]
 

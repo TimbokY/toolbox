@@ -3,5 +3,3 @@ dist
 .DS_Store
 *.local
 .vite
-# 由 scripts/sync-ort.mjs 从 node_modules 同步
-public/ort/

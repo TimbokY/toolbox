@@ -8,16 +8,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "predev": "node scripts/sync-ort.mjs",
     "build": "tsc --noEmit && vite build",
-    "prebuild": "node scripts/sync-ort.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
-    "postinstall": "node scripts/sync-ort.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "lucide-react": "^1.86.0",
-    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

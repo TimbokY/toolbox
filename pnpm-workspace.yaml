@@ -2,5 +2,3 @@
 # 允许依赖在安装时执行 postinstall 脚本，否则 pnpm 会以 ERR_PNPM_IGNORED_BUILDS 失败。
 allowBuilds:
   esbuild: true
-  # onnxruntime-web 的间接依赖，用于内联 proto 描述
-  protobufjs: true

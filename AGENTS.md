@@ -12,12 +12,6 @@
 2. 新增工具只改 `src/tools/registry.ts` + 新建 `src/tools/<id>/`，不要手写路由。
 3. 纯前端、零上传；工具样式必须用命名空间类隔离，不要把样式泄漏到全局。
 
-## 重资产（模型 / wasm）
-
-- `public/models/` 入库（当前是 28 MB 的 MI-GAN 模型）；`public/ort/` 是生成物、不入库，由 `scripts/sync-ort.mjs` 同步（`postinstall` / `predev` / `prebuild` 已自动执行）。
-- 源码里不要 import `/public` 下的文件：用 `new URL(相对路径, document.baseURI)` 拼运行时 URL，动态 `import(/* @vite-ignore */ url)`。
-- 本机网络受限（HF / npm 下载慢）时可走本地代理：`export https_proxy=http://127.0.0.1:7897 http_proxy=http://127.0.0.1:7897 all_proxy=socks5://127.0.0.1:7897`。
-
 ## 提交前最小验证
 
 ```bash
