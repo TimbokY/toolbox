@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #f4f0e8;
+  --color-surface: #fffcf7;
+  --color-ink: #201d18;
+  --color-muted: #7d766b;
+  --color-line: rgba(32, 29, 24, 0.09);
+  --color-accent: #e2573b;
+  --color-accent-deep: #c9442b;
+  --color-accent-soft: #fae4dd;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 背景上的一点暖色氛围，保持纸张感 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgba(226, 87, 59, 0.09), transparent 55%),
+    radial-gradient(90% 60% at 0% 12%, rgba(255, 255, 255, 0.7), transparent 60%);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-deep);
+}
