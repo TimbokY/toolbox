@@ -1,0 +1,106 @@
+---
+description: 轻工具箱（React 19 + Vite 8 + Tailwind 4 纯前端工具集）的项目上下文、约定与已知坑，供 AI 快速接手
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# 轻工具箱 · AI 项目上下文
+
+纯前端的本地小工具集合：打开即用、数据只留在浏览器里、没有任何后端。线上地址 <https://timbok.top/toolbox/>（GitHub Pages 子路径）。
+
+给人类看的完整说明在 `README.md`；本文件是给 AI 的浓缩上下文，两者冲突时以代码为准，并顺手修正文档。
+
+## 技术栈（不要随意升级/替换）
+
+| 项目 | 现状 | 说明 |
+| --- | --- | --- |
+| React | 19.x | 函数组件 + Hooks，无 class 组件 |
+| react-router-dom | 7.x | **HashRouter**，见下方硬约束 |
+| Vite | 8.x | `base: './'`，产物相对路径 |
+| Tailwind CSS | 4.x | 走 `@tailwindcss/vite` 插件，无 `tailwind.config.*`，主题写在 `src/index.css` 的 `@theme` |
+| TypeScript | 7.x | 严格模式（`strict`、`noUnusedLocals`），构建前必须 `tsc --noEmit` 通过 |
+| lucide-react | 1.x | 唯一图标来源，不要手写重复的 SVG（品牌标识除外） |
+| 包管理 / 运行时 | pnpm 12 / Node 24 | 见 `.nvmrc`、`package.json` 的 `engines` |
+
+运行时依赖刻意保持极简（react、react-dom、react-router-dom、lucide-react）。新增依赖前先确认必要性。
+
+## 常用命令
+
+```bash
+pnpm install        # 依赖安装
+pnpm dev            # Vite dev server，默认 http://localhost:5173/
+pnpm typecheck      # tsc --noEmit
+pnpm build          # typecheck + vite build，产物到 dist/
+pnpm preview        # 预览 dist/（验证线上真实产物）
+```
+
+改完代码的最小验证：`pnpm typecheck && pnpm build`；涉及界面/交互时再用 `pnpm preview` 打开 `http://localhost:4173/` 检查。
+
+## 目录与职责
+
+```
+index.html                  # 唯一的 HTML 入口，favicon 用相对路径 ./favicon.svg
+public/favicon.svg          # 站点图标，与 BrandMark 组件同形（改一个必须同步另一个）
+src/
+  main.tsx                  # 挂载 React，加载 index.css
+  app/
+    router.tsx              # createHashRouter：/ 、/tool/:toolId、* → /
+    HomePage.tsx            # 首页：搜索、常用（收藏）、全部工具
+    ToolPage.tsx            # 工具页外壳：标题、滚动复位、返回按钮、懒加载 + Suspense
+  components/
+    ToolCard.tsx            # 工具卡片（含收藏按钮）
+    BrandMark.tsx           # 站点标识图形（纯 SVG）
+    BrandLink.tsx           # 站点标识链接（to="/"）
+  lib/usePinnedTools.ts     # 收藏，localStorage key = toolbox:pinned:v1
+  tools/
+    registry.ts             # ★ 工具注册表：新增工具的唯一入口
+    collage/                # 首个工具「双图拼图」
+      CollageTool.tsx       # UI + 状态
+      core.ts               # 纯函数：画布拼接、日期水印、编码、文件名
+      collage.css           # 工具私有样式，全部作用域在 .collage-tool 内
+  index.css                 # Tailwind 引入 + @theme 设计变量 + 全局 reset
+```
+
+## 硬约束（改动时别破坏）
+
+1. **HashRouter 不能换成 BrowserRouter**。静态托管 + 子路径（`/toolbox/`）下，直接访问子路由会 404，且需要额外的 `_redirects`/回退配置。路由地址形如 `…/toolbox/#/tool/collage`。
+2. **所有静态资源引用必须是相对路径**（`base: './'`）。HTML/CSS/JS 里不要写 `/favicon.svg` 这类根路径，否则部署到子路径会挂。
+3. **新增工具只动两处**：`src/tools/<id>/` 新建目录 + 在 `src/tools/registry.ts` 的 `tools` 数组加一项。路由、首页卡片、搜索、懒加载 chunk 全部由 registry 自动生效，不要手写路由。
+4. **工具样式必须命名空间隔离**：最外层类名如 `.collage-tool`，所有选择器都在它下面；页面级颜色用 `@theme` token（`paper`/`surface`/`ink`/`muted`/`line`/`accent`/`accent-soft`），工具内部可用自己的 CSS 变量，但不要污染全局、不要写 `*` 或元素选择器。
+5. **纯前端、零上传**：任何工具都不得把用户数据发到网络。处理大图/大文件或重计算时，提供 Web Worker 或分片方案，避免卡主线程。
+6. **中文文案、中文注释**。UI 文案、注释、提交信息均为中文；代码标识符用英文。
+7. **品牌一致性**：站点标识统一用 `BrandMark` / `BrandLink`；改图形要同步 `public/favicon.svg`。配色保持暖色纸感（主色 `#e2573b`）。
+
+## 设计规范速查
+
+- 背景纸色 `--color-paper: #f4f0e8`，卡片 `surface: #fffcf7`，正文 `ink: #201d18`，次要 `muted: #7d766b`，主色 `accent: #e2573b`。
+- 字体栈在 `@theme` 的 `--font-sans`，不要另起字体。
+- 首页布局：`max-w-2xl` 居中、`px-5`；工具页头部 `h-[52px]` + `sticky`、`max-w-[576px]`，左上角是返回箭头（`Link to="/"`，`aria-label="返回工具箱"`）。
+- 交互细节保持克制：卡片 hover 微位移 + 阴影，不要引入动画库。
+
+## 数据与状态
+
+- 收藏：`localStorage['toolbox:pinned:v1']`，值是工具 id 数组；读写都要 try/catch（隐私模式下 localStorage 会抛错）。
+- 拼图导出参数集中在 `core.ts`：`MAX_EXPORT_SIDE = 4096`、`JPEG_QUALITY = 0.92`、水印色 `#d7ff3f`。改这些属于产品决策，先确认。
+
+## CI/CD（GitHub Actions）
+
+- `.github/workflows/deploy-pages.yml`：push `main` 或手动触发 → `pnpm install --frozen-lockfile` → `pnpm build` → `configure-pages@v6` → `upload-pages-artifact@v5` → `deploy-pages@v5`。`concurrency` 设为不取消进行中的部署，避免线上半成品。
+- `.github/workflows/ci.yml`：PR / 手动 → install + typecheck + build，作为合并前门禁。
+- 版本固定：`.nvmrc` = 24；工作流里 `pnpm/action-setup@v6` 固定 `version: 12`；Actions 均为 Node 24 运行时（升级前别降级，否则出现 Node 20 弃用告警）。
+- `.github/dependabot.yml`：Actions 每周、npm 每月自动升级。
+- 部署目标只有 GitHub Pages，Cloudflare/wrangler 已移除，不要重新引入。
+
+## 已知坑（踩过）
+
+- **Vite 8 command lock**：同一项目同时只能跑一个 dev server，锁信息在 `node_modules/.vite/lock/*.json`（含 pid、端口）。报 `Found another Vite dev process` 时：复用锁里给出的 URL，或 `kill` 掉旧进程；`--bypass-lock` 会让两个进程抢 `.vite` 缓存，不推荐。
+- **pnpm 12 不读 `package.json` 的 `pnpm` 字段**：允许依赖构建脚本必须写在 `pnpm-workspace.yaml` 的 `allowBuilds.esbuild`，删掉会 `ERR_PNPM_IGNORED_BUILDS` 直接装不上。
+- **pnpm store 不一致**：出现 `ERR_PNPM_UNEXPECTED_STORE` 时重新 `pnpm install`，不要加奇怪的 `--store-dir` 进仓库配置。
+- **改 `vite.config.ts` 会触发依赖重新预构建**，dev 首次启动变慢属正常，不是卡死。
+- `dist/`、`node_modules/` 已在 `.gitignore`，不要提交。
+
+## 提交与协作约定
+
+- 提交信息格式（延续现有历史）：`类型: 中文描述`，类型用 `feat` / `fix` / `docs` / `ci` / `chore`。
+- 未经要求不要顺手改文案、配色或依赖版本；一次提交只做一件事。
+- 完成后报告：改了哪些文件、为什么改、如何验证（命令 + 结果）。

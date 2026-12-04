@@ -122,3 +122,8 @@ public/
 - 站点标识统一用 `BrandMark` / `BrandLink` 组件，`public/favicon.svg` 与页面图标同形；首页左上角图标可点击回到首页，工具页左上角是返回箭头（同样回到 `/`）。
 - 工具内部样式使用自己的命名空间类（如 `.collage-tool`）包裹，避免污染全局。
 - 需要计算密集或处理大文件时，优先放进 Web Worker。
+
+## AI 协作
+
+- [`AGENTS.md`](AGENTS.md)：任意 AI 编码工具的入口，列出三条最容易踩的红线。
+- [`.cursor/rules/project.mdc`](.cursor/rules/project.mdc)：完整的项目上下文（技术栈、目录职责、硬约束、设计规范、CI/CD、已知坑），Cursor 会自动加载，其它工具直接读该文件即可。
