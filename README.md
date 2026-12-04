@@ -16,6 +16,43 @@ pnpm build      # 产物输出到 dist/
 pnpm preview    # 预览构建产物
 ```
 
+## 部署到 GitHub Pages
+
+先说明一点：**主站（`TimbokY.github.io`）和这个项目不冲突。**
+
+GitHub Pages 有两种站点，同一个账号可以同时拥有：
+
+| 类型 | 仓库名 | 地址 |
+| --- | --- | --- |
+| 用户主站（你已有） | `TimbokY.github.io` | `https://timboky.github.io/` |
+| 项目站点（本项目） | 任意仓库，如 `toolbox` | `https://timboky.github.io/toolbox/` |
+
+项目站点挂在主站的子路径下，不会覆盖主站，也不需要迁移现有内容。
+
+### 一次性设置
+
+仓库已包含 `.github/workflows/deploy-pages.yml`，推送到 `main` 会自动构建并部署。
+
+只需要手动开一次（工作流里已带 `enablement: true`，多数情况下会自动启用；若首次运行报 Pages 未启用，再按下面操作）：
+
+1. 打开 <https://github.com/TimbokY/toolbox/settings/pages>
+2. **Build and deployment → Source** 选择 **GitHub Actions**
+3. 到 Actions 页面确认 `Deploy to GitHub Pages` 跑成功
+
+完成后访问：<https://timboky.github.io/toolbox/>
+
+### 为什么不用改配置
+
+- `base: './'` 生成的资源路径是相对的，在 `/toolbox/` 子路径下能正确解析。
+- HashRouter 的地址是 `https://timboky.github.io/toolbox/#/tool/collage`，刷新不会 404。
+- 工作流使用 Node 22 + pnpm 10，和本地构建保持一致。
+
+### 注意事项
+
+- 免费账号要求仓库是 **Public** 才能开启 Pages，本仓库目前是公开的。
+- 不要在这个仓库里配置自定义域名（CNAME），否则会和主站的域名冲突。
+- 如果之后主站换了域名，项目站点仍会跟随 `*.github.io`，不受影响。
+
 ## 部署到 Cloudflare Pages
 
 仓库地址：<https://github.com/TimbokY/toolbox>
