@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, SearchX, ShieldCheck, X } from 'lucide-react'
+import { BrandLink } from '@/components/BrandLink'
 import { ToolCard } from '@/components/ToolCard'
 import { tools } from '@/tools/registry'
 import { usePinnedTools } from '@/lib/usePinnedTools'
@@ -50,15 +51,7 @@ export function HomePage() {
     <div className="min-h-dvh bg-paper">
       <div className="mx-auto w-full max-w-2xl px-5 pb-16 sm:px-6">
         <header className="flex items-center gap-3 pt-8 sm:pt-10">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-white shadow-[0_8px_18px_-10px_rgba(226,87,59,0.9)]">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor" />
-              <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor" opacity="0.55" />
-              <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor" opacity="0.55" />
-              <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor" />
-            </svg>
-          </span>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">Toolbox</span>
+          <BrandLink label="Toolbox" />
           <span className="ml-auto text-[11px] text-muted/80">{tools.length} 个工具</span>
         </header>
 

@@ -1,5 +1,8 @@
 # 轻工具箱
 
+[![CI](https://github.com/TimbokY/toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/TimbokY/toolbox/actions/workflows/ci.yml)
+[![Deploy](https://github.com/TimbokY/toolbox/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/TimbokY/toolbox/actions/workflows/deploy-pages.yml)
+
 一个纯前端的本地工具集，基于 React + Vite + Tailwind CSS。
 
 当前工具：
@@ -8,13 +11,27 @@
 
 ## 开发
 
+环境要求：Node.js **22.12+**（见 `.nvmrc`）、pnpm 12（CI 中固定为 `12`）。
+
+项目级 pnpm 配置放在 `pnpm-workspace.yaml`，其中 `allowBuilds.esbuild = true` 用于放行 Vite 依赖 esbuild 的安装脚本；缺少这一项时 pnpm 12 会直接以 `ERR_PNPM_IGNORED_BUILDS` 失败。
+
 ```bash
 pnpm install
 pnpm dev        # 本地开发
 pnpm typecheck  # 类型检查
-pnpm build      # 产物输出到 dist/
+pnpm build      # 类型检查 + 构建，产物输出到 dist/
 pnpm preview    # 预览构建产物
 ```
+
+## 持续集成（CI）
+
+`.github/workflows/ci.yml` 会在 Pull Request 和手动触发时运行，依次执行：
+
+1. `pnpm install --frozen-lockfile`（锁定依赖，pnpm store 走 Actions 缓存）
+2. `pnpm typecheck` 类型检查
+3. `pnpm build` 生产构建
+
+推送/合并到 `main` 则交给下面的部署工作流，避免重复跑同一套检查。
 
 ## 部署到 GitHub Pages
 
@@ -35,6 +52,7 @@ GitHub Pages 有两种站点，同一个账号可以同时拥有：
 
 - Pages 已启用（Source = GitHub Actions）
 - `.github/workflows/deploy-pages.yml` 已跑通，推送到 `main` 会自动构建部署
+- PR 会先跑 `CI` 工作流（类型检查 + 构建），通过后再合并
 - 线上地址：<https://timbok.top/toolbox/>
 
 ### 首次配置（已完成，供以后参考）
@@ -47,9 +65,10 @@ GitHub Pages 有两种站点，同一个账号可以同时拥有：
 
 ### 为什么不用改配置
 
-- `base: './'` 生成的资源路径是相对的，在 `/toolbox/` 子路径下能正确解析。
+- `base: './'` 生成的资源路径是相对的，在 `/toolbox/` 子路径下能正确解析；favicon 也用相对路径引用。
 - HashRouter 的地址是 `https://timbok.top/toolbox/#/tool/collage`，刷新不会 404。
-- 工作流使用 Node 22 + pnpm 10，和本地构建保持一致。
+- 构建环境由 `.nvmrc`（Node 24）和工作流里固定的 pnpm 12 决定，与本地一致；pnpm 的项目级配置在 `pnpm-workspace.yaml`。
+- 工作流里的 Actions 均为 Node 24 运行时（`checkout@v7`、`setup-node@v7`、`upload-pages-artifact@v5` 等），不会再出现 Node 20 弃用告警。
 
 ### 注意事项
 
@@ -57,64 +76,12 @@ GitHub Pages 有两种站点，同一个账号可以同时拥有：
 - 不要在这个仓库里配置自定义域名（CNAME），域名只配在用户主站仓库，项目站点会自动继承。
 - 如果之后主站换了域名，项目站点会跟着变化，不需要单独调整。
 
-## 部署到 Cloudflare Pages
-
-仓库地址：<https://github.com/TimbokY/toolbox>
-
-### 方式 A：Git 集成（推荐）
-
-Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，选择 `TimbokY/toolbox` 和 `main` 分支，构建配置如下：
-
-| 配置项 | 值 |
-| --- | --- |
-| Framework preset | `Vite`（或 `None`） |
-| Build command | `pnpm build` |
-| Build output directory | `dist` |
-| 环境变量 | `NODE_VERSION=22` |
-
-关于 `NODE_VERSION`：
-
-- Vite 8 要求 Node **20.19+ / 22.12+**，而 Cloudflare 构建镜像的默认 Node 版本可能偏低，不设置会在构建阶段直接报错。
-- 在 Pages 项目的 **Settings → Environment variables** 里添加 `NODE_VERSION=22`（Production 和 Preview 都加）。
-- 仓库根目录同时提供了 `.nvmrc`（内容为 `22`），Cloudflare 会读取它作为兜底；两者同时存在更稳。
-- 仓库里有 `pnpm-lock.yaml`，构建镜像会自动识别并使用 pnpm，不需要额外配置。
-
-配置完成后，每次 push 到 `main` 都会自动构建部署。
-
-### 方式 B：命令行直传
-
-不依赖 GitHub，本地构建后直接上传 `dist/`：
-
-```bash
-npx wrangler login   # 首次需要在浏览器里授权
-pnpm deploy:cf
-```
-
-`deploy:cf` 的实际命令是：
-
-```bash
-pnpm build && wrangler pages deploy dist --project-name=toolbox --branch=main
-```
-
-首次执行会自动创建 `toolbox` 项目，之后重复执行即可更新线上版本。
-
-### 路径与路由
-
-- Cloudflare Pages 部署在根路径（`https://toolbox.pages.dev/`），现有的 `base: './'` 和 HashRouter 都无需修改。
-- 资源全部按相对路径引用（`base: './'`），`dist/` 也可以直接丢到其他静态服务器或 Nginx 子目录。
-- 如果以后想换成 `BrowserRouter` 的干净 URL，需要额外在 `public/_redirects` 写入 `/*  /index.html  200`，否则直接访问子路由会 404。
-
-### 注意事项
-
-- `*.pages.dev` 在中国大陆的访问经常不稳定，甚至被 DNS 污染，具体取决于地区和运营商。需要国内稳定访问时，建议绑定自定义域名或自建服务器。
-- 静态资源请求和带宽在免费版不额外计费，只有构建次数有额度限制（每月 500 次）。
-
 ## 目录结构
 
 ```
 src/
   app/            # 路由与页面（首页 / 工具页）
-  components/     # 通用组件（工具卡片）
+  components/     # 通用组件（站点标识 / 工具卡片）
   lib/            # 通用 hooks（收藏）
   tools/
     registry.ts   # 工具注册表：新增工具的唯一入口
@@ -123,6 +90,8 @@ src/
       core.ts     # 纯函数：画布拼接、水印、编码
       collage.css # 工具自身样式（作用域在 .collage-tool 内）
   index.css       # Tailwind 主题变量与全局样式
+public/
+  favicon.svg     # 站点图标，与页面左上角的标识共用同一套图形
 ```
 
 ## 新增一个工具
@@ -150,5 +119,6 @@ src/
 ## 设计约定
 
 - 配色沿用纸张感的暖色系（`src/index.css` 的 `@theme`），工具页与首页保持同一套视觉。
+- 站点标识统一用 `BrandMark` / `BrandLink` 组件，`public/favicon.svg` 与页面图标同形；点击左上角图标会回到首页。
 - 工具内部样式使用自己的命名空间类（如 `.collage-tool`）包裹，避免污染全局。
 - 需要计算密集或处理大文件时，优先放进 Web Worker。
