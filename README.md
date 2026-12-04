@@ -24,34 +24,38 @@ GitHub Pages 有两种站点，同一个账号可以同时拥有：
 
 | 类型 | 仓库名 | 地址 |
 | --- | --- | --- |
-| 用户主站（你已有） | `TimbokY.github.io` | `https://timboky.github.io/` |
-| 项目站点（本项目） | 任意仓库，如 `toolbox` | `https://timboky.github.io/toolbox/` |
+| 用户主站（你已有） | `TimbokY.github.io` | `https://timbok.top/` |
+| 项目站点（本项目） | `toolbox` | `https://timbok.top/toolbox/` |
 
 项目站点挂在主站的子路径下，不会覆盖主站，也不需要迁移现有内容。
 
-### 一次性设置
+> 你的用户主站绑定了自定义域名 `timbok.top`，GitHub 会把项目站点也映射到该域名下，所以主地址是 `https://timbok.top/toolbox/`。 `https://timboky.github.io/toolbox/` 同样可以访问。
 
-仓库已包含 `.github/workflows/deploy-pages.yml`，推送到 `main` 会自动构建并部署。
+### 当前状态
 
-只需要手动开一次（工作流里已带 `enablement: true`，多数情况下会自动启用；若首次运行报 Pages 未启用，再按下面操作）：
+- Pages 已启用（Source = GitHub Actions）
+- `.github/workflows/deploy-pages.yml` 已跑通，推送到 `main` 会自动构建部署
+- 线上地址：<https://timbok.top/toolbox/>
+
+### 首次配置（已完成，供以后参考）
 
 1. 打开 <https://github.com/TimbokY/toolbox/settings/pages>
 2. **Build and deployment → Source** 选择 **GitHub Actions**
-3. 到 Actions 页面确认 `Deploy to GitHub Pages` 跑成功
+3. Actions 页面确认 `Deploy to GitHub Pages` 成功
 
-完成后访问：<https://timboky.github.io/toolbox/>
+工作流里的 `actions/configure-pages` 带了 `enablement: true`，在新仓库里通常能自动启用 Pages，省掉第 1、2 步。
 
 ### 为什么不用改配置
 
 - `base: './'` 生成的资源路径是相对的，在 `/toolbox/` 子路径下能正确解析。
-- HashRouter 的地址是 `https://timboky.github.io/toolbox/#/tool/collage`，刷新不会 404。
+- HashRouter 的地址是 `https://timbok.top/toolbox/#/tool/collage`，刷新不会 404。
 - 工作流使用 Node 22 + pnpm 10，和本地构建保持一致。
 
 ### 注意事项
 
 - 免费账号要求仓库是 **Public** 才能开启 Pages，本仓库目前是公开的。
-- 不要在这个仓库里配置自定义域名（CNAME），否则会和主站的域名冲突。
-- 如果之后主站换了域名，项目站点仍会跟随 `*.github.io`，不受影响。
+- 不要在这个仓库里配置自定义域名（CNAME），域名只配在用户主站仓库，项目站点会自动继承。
+- 如果之后主站换了域名，项目站点会跟着变化，不需要单独调整。
 
 ## 部署到 Cloudflare Pages
 
