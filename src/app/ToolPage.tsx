@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
-import { Lock } from 'lucide-react'
-import { BrandLink } from '@/components/BrandLink'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Lock } from 'lucide-react'
 import { getTool } from '@/tools/registry'
 
 export function ToolPage() {
@@ -31,7 +30,14 @@ export function ToolPage() {
     <div className="min-h-dvh bg-paper">
       <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-md">
         <div className="mx-auto flex h-[52px] w-full max-w-[576px] items-center gap-2 px-[18px]">
-          <BrandLink size={28} className="-ml-1" />
+          <Link
+            to="/"
+            aria-label="返回工具箱"
+            title="返回工具箱"
+            className="-ml-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink/60 no-underline transition hover:bg-black/[0.05] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ArrowLeft size={18} strokeWidth={1.9} />
+          </Link>
           <span className="min-w-0 truncate text-[13px] font-semibold tracking-tight text-ink">
             {tool.name}
           </span>

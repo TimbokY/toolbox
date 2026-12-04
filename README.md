@@ -119,6 +119,6 @@ public/
 ## 设计约定
 
 - 配色沿用纸张感的暖色系（`src/index.css` 的 `@theme`），工具页与首页保持同一套视觉。
-- 站点标识统一用 `BrandMark` / `BrandLink` 组件，`public/favicon.svg` 与页面图标同形；点击左上角图标会回到首页。
+- 站点标识统一用 `BrandMark` / `BrandLink` 组件，`public/favicon.svg` 与页面图标同形；首页左上角图标可点击回到首页，工具页左上角是返回箭头（同样回到 `/`）。
 - 工具内部样式使用自己的命名空间类（如 `.collage-tool`）包裹，避免污染全局。
 - 需要计算密集或处理大文件时，优先放进 Web Worker。
