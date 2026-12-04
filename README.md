@@ -16,20 +16,6 @@ pnpm build      # 产物输出到 dist/
 pnpm preview    # 预览构建产物
 ```
 
-## 部署到 Gitee Pages
-
-1. 执行 `pnpm build`。
-2. 将 `dist/` 目录的内容推到 Gitee Pages 指向的分支（常见做法是 `gh-pages` 分支，或直接在仓库设置中指定 `dist` 目录）。
-3. 在仓库的「服务 → Gitee Pages」中点击更新部署。
-
-已针对 Gitee Pages 的两个限制做了处理：
-
-- `vite.config.ts` 中 `base: './'`，适配 `https://<用户名>.gitee.io/<仓库名>/` 这种子路径部署。
-- 路由使用 **HashRouter**（地址形如 `/#/tool/collage`），因为静态托管不支持 SPA 的 history 回退，直接用路径组件刷新会 404。
-- 所有资源相对引用，`dist/` 也可以直接丢到任意静态服务器或 Nginx 子目录。
-
-> 如果仓库的 Gitee Pages 入口当前不可用，`dist/` 同样可以直接托管到 GitHub Pages、Vercel、Cloudflare Pages 或自己的服务器。
-
 ## 部署到 Cloudflare Pages
 
 仓库地址：<https://github.com/TimbokY/toolbox>
@@ -74,11 +60,12 @@ pnpm build && wrangler pages deploy dist --project-name=toolbox --branch=main
 ### 路径与路由
 
 - Cloudflare Pages 部署在根路径（`https://toolbox.pages.dev/`），现有的 `base: './'` 和 HashRouter 都无需修改。
+- 资源全部按相对路径引用（`base: './'`），`dist/` 也可以直接丢到其他静态服务器或 Nginx 子目录。
 - 如果以后想换成 `BrowserRouter` 的干净 URL，需要额外在 `public/_redirects` 写入 `/*  /index.html  200`，否则直接访问子路由会 404。
 
 ### 注意事项
 
-- `*.pages.dev` 在中国大陆的访问经常不稳定，甚至被 DNS 污染，具体取决于地区和运营商。需要国内稳定访问时，保留 Gitee Pages 或自建服务器更可靠。
+- `*.pages.dev` 在中国大陆的访问经常不稳定，甚至被 DNS 污染，具体取决于地区和运营商。需要国内稳定访问时，建议绑定自定义域名或自建服务器。
 - 静态资源请求和带宽在免费版不额外计费，只有构建次数有额度限制（每月 500 次）。
 
 ## 目录结构

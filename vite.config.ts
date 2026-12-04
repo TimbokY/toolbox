@@ -3,8 +3,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// Gitee Pages 部署在 https://<user>.gitee.io/<repo>/ 这样的子路径下，
-// 使用相对路径 base 可以同时适配本地预览、子路径和根路径部署。
+// 使用相对路径，产物可以直接放在域名根目录或任意子目录下，
+// 本地 preview 与 Cloudflare Pages 都不需要额外改配置。
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
