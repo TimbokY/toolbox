@@ -20,7 +20,7 @@ export const tools: ToolDefinition[] = [
   {
     id: 'collage',
     name: '多图拼图',
-    description: '上下或左右拼接 2–9 张照片，可加日期水印，导出高清长图。',
+    description: '上下或左右拼接 2–9 张照片，日期水印可再追加自定义文字，导出高清长图。',
     category: '图片',
     keywords: ['拼图', '图片', '照片', '拼接', '长图', '多图', '水印', '相册'],
     icon: Images,

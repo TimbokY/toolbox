@@ -56,7 +56,7 @@ src/
     registry.ts             # ★ 工具注册表：新增工具的唯一入口
     collage/                # 工具「多图拼图」（2–9 张，默认 2 张）
       CollageTool.tsx       # UI + 状态
-      core.ts               # 纯函数：画布拼接、日期水印、编码、文件名
+      core.ts               # 纯函数：画布拼接、日期水印 + 追加自定义文字、编码、文件名
       collage.css           # 工具私有样式，全部作用域在 .collage-tool 内
   index.css                 # Tailwind 引入 + @theme 设计变量 + 全局 reset
 public/

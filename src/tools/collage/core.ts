@@ -12,6 +12,7 @@ const TARGET_BASE_SIZE = 1600
 const MIN_BASE_SIZE = 1000
 export const PLACEHOLDER_RATIO = { vertical: 1.6, horizontal: 0.625 }
 export const JPEG_QUALITY = 0.92
+export const MAX_WATERMARK_LENGTH = 40
 const WATERMARK_COLOR = '#d7ff3f'
 
 export const photoRatio = (photo: Photo) => photo.width / photo.height
@@ -64,38 +65,82 @@ function roundedRectPath(context: CanvasRenderingContext2D, x: number, y: number
   context.closePath()
 }
 
-function drawDateWatermark(context: CanvasRenderingContext2D, width: number, height: number) {
-  const label = formatWatermarkDate(new Date())
-  const minSide = Math.min(width, height)
-  const margin = Math.max(10, Math.round(minSide * 0.032))
-  let fontSize = Math.max(16, Math.min(52, Math.round(minSide * 0.032)))
-  let metrics: TextMetrics
-  let padX: number
-  let padY: number
-  let pillWidth: number
-  let pillHeight: number
+function measureWatermark(context: CanvasRenderingContext2D, text: string, fontSize: number) {
+  context.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`
+  const metrics = context.measureText(text)
+  const padX = Math.round(fontSize * 0.6)
+  const padY = Math.round(fontSize * 0.35)
+  return {
+    metrics,
+    padX,
+    padY,
+    pillWidth: Math.ceil(metrics.width + padX * 2),
+    pillHeight: Math.ceil(fontSize + padY * 2),
+  }
+}
+
+export function normalizeWatermarkText(value: string) {
+  return Array.from(value.replace(/\s+/g, ' ').trim()).slice(0, MAX_WATERMARK_LENGTH).join('')
+}
+
+interface WatermarkPill {
+  display: string
+  fontSize: number
+  metrics: TextMetrics
+  padX: number
+  pillWidth: number
+  pillHeight: number
+}
+
+function layoutWatermark(
+  context: CanvasRenderingContext2D,
+  text: string,
+  maxPillWidth: number,
+  initialFontSize: number,
+): WatermarkPill {
+  let fontSize = initialFontSize
+  let display = text
+  let measured = measureWatermark(context, display, fontSize)
 
   // 很窄的拼图也要保证水印完整落在画面内
-  for (let attempt = 0; attempt < 24; attempt += 1) {
-    context.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif`
-    metrics = context.measureText(label)
-    padX = Math.round(fontSize * 0.6)
-    padY = Math.round(fontSize * 0.35)
-    pillWidth = Math.ceil(metrics.width + padX * 2)
-    pillHeight = Math.ceil(fontSize + padY * 2)
-    if (pillWidth + margin * 2 <= width || fontSize <= 12) break
-    fontSize -= 2
+  while (measured.pillWidth > maxPillWidth && fontSize > 12) {
+    fontSize = Math.max(12, fontSize - 2)
+    measured = measureWatermark(context, display, fontSize)
   }
 
-  const x = width - margin - pillWidth!
-  const y = height - margin - pillHeight!
+  if (measured.pillWidth > maxPillWidth) {
+    const chars = Array.from(display)
+    let keep = chars.length - 1
+
+    while (keep > 0) {
+      const candidate = `${chars.slice(0, keep).join('').trimEnd()}…`
+      const candidateMeasured = measureWatermark(context, candidate, fontSize)
+      if (candidateMeasured.pillWidth <= maxPillWidth) {
+        display = candidate
+        measured = candidateMeasured
+        break
+      }
+      keep -= 1
+    }
+
+    if (keep <= 0) {
+      display = '…'
+      measured = measureWatermark(context, display, fontSize)
+    }
+  }
+
+  return { display, fontSize, ...measured }
+}
+
+function paintWatermark(context: CanvasRenderingContext2D, pill: WatermarkPill, x: number, y: number) {
+  const { display, fontSize, metrics, padX, pillWidth, pillHeight } = pill
 
   context.save()
   context.fillStyle = 'rgba(14, 12, 8, 0.52)'
   context.shadowColor = 'rgba(0, 0, 0, 0.3)'
   context.shadowBlur = Math.max(4, fontSize * 0.5)
   context.shadowOffsetY = Math.max(1, Math.round(fontSize * 0.06))
-  roundedRectPath(context, x, y, pillWidth!, pillHeight!, pillHeight! / 2)
+  roundedRectPath(context, x, y, pillWidth, pillHeight, pillHeight / 2)
   context.fill()
 
   context.shadowColor = 'rgba(215, 255, 63, 0.46)'
@@ -104,14 +149,43 @@ function drawDateWatermark(context: CanvasRenderingContext2D, width: number, hei
   context.fillStyle = WATERMARK_COLOR
   context.textAlign = 'left'
   context.textBaseline = 'alphabetic'
-  const ascent = metrics!.actualBoundingBoxAscent || fontSize * 0.8
-  const descent = metrics!.actualBoundingBoxDescent || fontSize * 0.2
-  const baselineY = y + pillHeight! / 2 + (ascent - descent) / 2
-  context.fillText(label, x + padX!, baselineY)
+  const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.8
+  const descent = metrics.actualBoundingBoxDescent || fontSize * 0.2
+  const baselineY = y + pillHeight / 2 + (ascent - descent) / 2
+  context.fillText(display, x + padX, baselineY)
   context.restore()
 }
 
-export function buildCollageCanvas(photos: Photo[], layout: CollageLayout, includeWatermark: boolean) {
+function drawWatermark(context: CanvasRenderingContext2D, width: number, height: number, customText: string) {
+  const minSide = Math.min(width, height)
+  const margin = Math.max(10, Math.round(minSide * 0.032))
+  const maxPillWidth = Math.max(8, width - margin * 2)
+  const fontSize = Math.max(16, Math.min(52, Math.round(minSide * 0.032)))
+  const customLabel = normalizeWatermarkText(customText)
+  const datePill = layoutWatermark(context, formatWatermarkDate(new Date()), maxPillWidth, fontSize)
+  const customPill = customLabel
+    ? layoutWatermark(context, customLabel, maxPillWidth, fontSize)
+    : null
+
+  // 日期始终保留在右下角，自定义水印只作为额外一行叠加在日期上方
+  const dateX = Math.max(0, width - margin - datePill.pillWidth)
+  const dateY = Math.max(0, height - margin - datePill.pillHeight)
+  paintWatermark(context, datePill, dateX, dateY)
+
+  if (customPill) {
+    const gap = Math.max(4, Math.round(fontSize * 0.24))
+    const customX = Math.max(0, width - margin - customPill.pillWidth)
+    const customY = Math.max(0, dateY - gap - customPill.pillHeight)
+    paintWatermark(context, customPill, customX, customY)
+  }
+}
+
+export function buildCollageCanvas(
+  photos: Photo[],
+  layout: CollageLayout,
+  includeWatermark: boolean,
+  customWatermark = '',
+) {
   if (photos.length < 2) {
     throw new Error('至少需要 2 张照片')
   }
@@ -174,7 +248,7 @@ export function buildCollageCanvas(photos: Photo[], layout: CollageLayout, inclu
   })
 
   if (includeWatermark) {
-    drawDateWatermark(context, width, height)
+    drawWatermark(context, width, height, customWatermark)
   }
 
   return canvas

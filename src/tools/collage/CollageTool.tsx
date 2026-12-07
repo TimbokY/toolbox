@@ -5,6 +5,7 @@ import {
   formatWatermarkDate,
   JPEG_QUALITY,
   makeFilename,
+  MAX_WATERMARK_LENGTH,
   photoRatio,
   PLACEHOLDER_RATIO,
   type CollageLayout,
@@ -117,6 +118,7 @@ export default function CollageTool() {
   const [photos, setPhotos] = useState<(Photo | null)[]>(() => makeEmptyPhotos(MIN_PHOTOS))
   const [loading, setLoading] = useState<boolean[]>(() => makeFlags(MIN_PHOTOS, false))
   const [includeWatermark, setIncludeWatermark] = useState(true)
+  const [customWatermark, setCustomWatermark] = useState('')
   const [exporting, setExporting] = useState(false)
   const [toast, setToast] = useState('')
   const [result, setResult] = useState<Result | null>(null)
@@ -313,7 +315,7 @@ export default function CollageTool() {
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 20)))
 
     try {
-      const canvas = buildCollageCanvas(orderedPhotos, layout, includeWatermark)
+      const canvas = buildCollageCanvas(orderedPhotos, layout, includeWatermark, customWatermark)
       const blob = await canvasToBlob(canvas, 'image/jpeg', JPEG_QUALITY)
       const filename = makeFilename()
       let file: File | null = null
@@ -618,26 +620,40 @@ export default function CollageTool() {
               <span>{isVertical ? '按原比例上下无缝拼接，不裁切' : '按原比例左右无缝拼接，不裁切'}</span>
             </p>
 
-            <label className={`watermark-option${includeWatermark ? '' : ' is-off'}`}>
+            <div className={`watermark-option${includeWatermark ? '' : ' is-off'}`}>
+              <div className="watermark-head">
+                <label className="watermark-toggle">
+                  <input
+                    className="watermark-check"
+                    type="checkbox"
+                    checked={includeWatermark}
+                    onChange={(event) => setIncludeWatermark(event.target.checked)}
+                  />
+                  <span className="checkbox-visual" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m5 12.5 4.2 4.2L19 6.7" />
+                    </svg>
+                  </span>
+                  <span className="watermark-copy">
+                    <span className="watermark-title">添加日期水印</span>
+                    <span className="watermark-sub">可选追加自定义文字，显示在日期上方</span>
+                  </span>
+                </label>
+                <span className="watermark-sample" title={watermarkLabel} aria-hidden="true">
+                  {watermarkLabel}
+                </span>
+              </div>
               <input
-                className="watermark-check"
-                type="checkbox"
-                checked={includeWatermark}
-                onChange={(event) => setIncludeWatermark(event.target.checked)}
+                className="watermark-input"
+                type="text"
+                value={customWatermark}
+                maxLength={MAX_WATERMARK_LENGTH}
+                placeholder="可选：追加自定义水印，留空仅显示日期"
+                disabled={!includeWatermark}
+                aria-label="自定义水印文字"
+                onChange={(event) => setCustomWatermark(event.target.value)}
               />
-              <span className="checkbox-visual" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m5 12.5 4.2 4.2L19 6.7" />
-                </svg>
-              </span>
-              <span className="watermark-copy">
-                <span className="watermark-title">添加日期水印</span>
-                <span className="watermark-sub">导出时显示在右下角</span>
-              </span>
-              <span className="watermark-sample" aria-hidden="true">
-                {watermarkLabel}
-              </span>
-            </label>
+            </div>
           </section>
         </main>
       </div>
@@ -679,7 +695,9 @@ export default function CollageTool() {
               <h2 id="resultTitle">拼图已完成</h2>
               <p className="result-meta">
                 {result
-                  ? `${result.width} × ${result.height} px · JPEG · ${includeWatermark ? '含日期水印' : '无水印'}`
+                  ? `${result.width} × ${result.height} px · JPEG · ${
+                      includeWatermark ? (customWatermark.trim() ? '含日期 + 自定义水印' : '含日期水印') : '无水印'
+                    }`
                   : ''}
               </p>
             </div>
