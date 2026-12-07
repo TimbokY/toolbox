@@ -35,29 +35,26 @@ pnpm preview    # 预览构建产物
 
 ## 部署到 GitHub Pages
 
-先说明一点：**主站（`TimbokY.github.io`）和这个项目不冲突。**
-
 GitHub Pages 有两种站点，同一个账号可以同时拥有：
 
-| 类型 | 仓库名 | 地址 |
-| --- | --- | --- |
-| 用户主站（你已有） | `TimbokY.github.io` | `https://timbok.top/` |
-| 项目站点（本项目） | `toolbox` | `https://timbok.top/toolbox/` |
+| 类型               | 仓库名              | 地址                                    |
+| ------------------ | ------------------- | --------------------------------------- |
+| 用户主站           | `<用户名>.github.io` | `https://<用户名>.github.io/`           |
+| 项目站点（本项目） | `toolbox`           | `https://<用户名>.github.io/toolbox/`   |
 
-项目站点挂在主站的子路径下，不会覆盖主站，也不需要迁移现有内容。
+本仓库按**项目站点**部署，挂在主站的子路径下，不会覆盖主站，也不需要迁移现有内容。
 
-> 你的用户主站绑定了自定义域名 `timbok.top`，GitHub 会把项目站点也映射到该域名下，所以主地址是 `https://timbok.top/toolbox/`。 `https://timboky.github.io/toolbox/` 同样可以访问。
+> 如果用户主站绑定了自定义域名，GitHub 会把项目站点也映射到该域名下，两种地址都可以访问。
 
 ### 当前状态
 
 - Pages 已启用（Source = GitHub Actions）
 - `.github/workflows/deploy-pages.yml` 已跑通，推送到 `main` 会自动构建部署
 - PR 会先跑 `CI` 工作流（类型检查 + 构建），通过后再合并
-- 线上地址：<https://timbok.top/toolbox/>
 
 ### 首次配置（已完成，供以后参考）
 
-1. 打开 <https://github.com/TimbokY/toolbox/settings/pages>
+1. 打开仓库的 **Settings → Pages**
 2. **Build and deployment → Source** 选择 **GitHub Actions**
 3. Actions 页面确认 `Deploy to GitHub Pages` 成功
 
@@ -65,8 +62,8 @@ GitHub Pages 有两种站点，同一个账号可以同时拥有：
 
 ### 为什么不用改配置
 
-- `base: './'` 生成的资源路径是相对的，在 `/toolbox/` 子路径下能正确解析；favicon 也用相对路径引用。
-- HashRouter 的地址是 `https://timbok.top/toolbox/#/tool/collage`，刷新不会 404。
+- `base: './'` 生成的资源路径是相对的，在 `/<仓库名>/` 子路径下能正确解析；favicon 也用相对路径引用。
+- HashRouter 的地址是 `https://<用户名>.github.io/<仓库名>/#/tool/collage`，刷新不会 404。
 - 构建环境由 `.nvmrc`（Node 24）和工作流里固定的 pnpm 12 决定，与本地一致；pnpm 的项目级配置在 `pnpm-workspace.yaml`。
 - 工作流里的 Actions 均为 Node 24 运行时（`checkout@v7`、`setup-node@v7`、`upload-pages-artifact@v5` 等），不会再出现 Node 20 弃用告警。
 
@@ -115,10 +112,6 @@ public/
 ```
 
 3. 完成。首页卡片、搜索、路由和懒加载都会自动生效，工具代码会被拆成独立 chunk。
-
-## 相关项目
-
-- **去水印**（涂抹 + 本地 AI 修复）已拆分为独立项目 `watermark-remover`：原生 HTML/CSS/JS 实现，零构建、零框架依赖，单独托管，不再占用本项目的体积。
 
 ## 设计约定
 
